@@ -1,0 +1,76 @@
+import cv2
+from ultralytics import YOLO
+
+# =====================================================
+# LOAD MODEL YOLOv8
+# =====================================================
+MODEL_PATH = "/home/vickyfirnansyah/Documents/CamEksternal_DeteksiBola/Uji_Yolo/dataset_bola/yolo11s(8.500 data)/my_model/train/weights/best.pt"
+model = YOLO(MODEL_PATH)
+
+def main():
+    cap = cv2.VideoCapture(0)
+
+    if not cap.isOpened():
+        print("Kamera tidak bisa dibuka")
+        return
+
+    while True:
+        ret, frame = cap.read()
+        if not ret:
+            break
+
+        # =============================================
+        # INFERENCE YOLOv8
+        # =============================================
+        results = model(frame, conf=0.7, verbose=False)
+
+        for r in results:
+            if r.boxes is None:
+                continue
+
+            for box in r.boxes:
+                # =====================================
+                # DATA DETEKSI
+                # =====================================
+                cls_id = int(box.cls[0])
+                conf = float(box.conf[0])
+                label = model.names[cls_id]
+
+                # =====================================
+                # BOUNDING BOX & TITIK TENGAH
+                # =====================================
+                x1, y1, x2, y2 = map(int, box.xyxy[0])
+                cx = (x1 + x2) // 2
+                cy = (y1 + y2) // 2
+
+                # =====================================
+                # WARNA
+                # =====================================
+                warna = (255, 255, 255)
+
+                # =====================================
+                # GAMBAR HASIL
+                # =====================================
+                cv2.rectangle(frame, (x1, y1), (x2, y2), warna, 2)
+                cv2.circle(frame, (cx, cy), 5, warna, -1)
+                cv2.putText(
+                    frame,
+                    f"{label} | {conf:.2f} | ({cx},{cy})",
+                    (x1, y1 - 10),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.6,
+                    warna,
+                    2
+                )
+
+        cv2.imshow("Deteksi Bola", frame)
+
+        if cv2.waitKey(1) & 0xFF == ord("q"):
+            break
+
+    cap.release()
+    cv2.destroyAllWindows()
+
+
+if __name__ == "__main__":
+    main()
